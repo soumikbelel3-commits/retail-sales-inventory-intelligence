@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Retail Sales & Inventory Intelligence</title>
+    
+    <!-- Premium Stylesheet -->
+    <link rel="stylesheet" href="style.css">
+    
+    <!-- Chart.js and Plugins (Loaded from CDN) -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+    <!-- Loading Overlay -->
+    <div id="loading-overlay">
+        <div class="spinner"></div>
+        <div class="loading-text">Loading Retail Intelligence Data...</div>
+    </div>
+
+    <div class="dashboard-container">
+        
+        <!-- Dashboard Header -->
+        <header>
+            <div class="header-title">
+                <h1>Retail Sales & Inventory Intelligence</h1>
+                <p>Advanced Analytics Dashboard • Cleaned SQL Database & RFM Customer Segmentation</p>
+            </div>
+            <div class="header-meta">
+                <span class="badge">SQLITE DB LIVE</span>
+                <span class="badge">BIKE STORES DATASET</span>
+            </div>
+        </header>
+
+        <!-- Slicers / Interactive Filters Panel -->
+        <section class="filter-bar">
+            <div class="filter-group">
+                <label for="store-slicer">Store Location</label>
+                <select id="store-slicer">
+                    <option value="all">All Stores (Santa Cruz, Baldwin, Rowlett)</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label for="category-slicer">Product Category</label>
+                <select id="category-slicer">
+                    <option value="all">All Categories</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label for="brand-slicer">Product Brand</label>
+                <select id="brand-slicer">
+                    <option value="all">All Brands</option>
+                </select>
+            </div>
+            <button class="reset-filters-btn" id="reset-filters">Reset Filters</button>
+        </section>
+
+        <!-- KPI Metric Cards Grid -->
+        <section class="kpi-grid">
+            
+            <!-- Revenue Card -->
+            <div class="kpi-card cyan">
+                <div class="kpi-label">Total Net Revenue</div>
+                <div class="kpi-value" id="kpi-revenue">$0.00</div>
+                <div class="kpi-subtext up"><span>↑ 100%</span> active transaction sales</div>
+            </div>
+            
+            <!-- Orders Card -->
+            <div class="kpi-card purple">
+                <div class="kpi-label">Total Orders Placed</div>
+                <div class="kpi-value" id="kpi-orders">0</div>
+                <div class="kpi-subtext neutral"><span>1,615</span> raw database entries</div>
+            </div>
+            
+            <!-- Customers Card -->
+            <div class="kpi-card success">
+                <div class="kpi-label">Active Customers</div>
+                <div class="kpi-value" id="kpi-customers">0</div>
+                <div class="kpi-subtext"><span>1,445</span> registered accounts</div>
+            </div>
+            
+            <!-- Average Order Value (AOV) Card -->
+            <div class="kpi-card warning">
+                <div class="kpi-label">Avg. Order Value (AOV)</div>
+                <div class="kpi-value" id="kpi-aov">$0.00</div>
+                <div class="kpi-subtext">Per-transaction baseline average</div>
+            </div>
+
+            <!-- Shipping Delay Card -->
+            <div class="kpi-card danger">
+                <div class="kpi-label">Delayed Shipments</div>
+                <div class="kpi-value" id="kpi-delay-pct">0.0%</div>
+                <div class="kpi-subtext" id="kpi-delay-subtext">Avg. delay: 0.0 days</div>
+            </div>
+        </section>
+
+        <!-- Dashboard Charts Layout Grid -->
+        <main class="dashboard-grid">
+            
+            <!-- Row 1: Time Series & Customer Segmentation -->
+            <div class="card col-8">
+                <div class="card-title">
+                    Sales Revenue & Order Volumes Over Time
+                    <span class="sub">Aggregate monthly transaction trends</span>
+                </div>
+                <div class="chart-container large">
+                    <canvas id="salesTrendChart"></canvas>
+                </div>
+            </div>
+
+            <div class="card col-4">
+                <div class="card-title">
+                    Customer Segments (RFM)
+                    <span class="sub">K-Means machine learning clustering</span>
+                </div>
+                <div class="chart-container large">
+                    <canvas id="customerSegmentsChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Row 2: Categories, Brands, & Staff -->
+            <div class="card col-6">
+                <div class="card-title">
+                    Sales Revenue by Product Category
+                    <span class="sub">Product demand breakdown</span>
+                </div>
+                <div class="chart-container">
+                    <canvas id="categorySalesChart"></canvas>
+                </div>
+            </div>
+
+            <div class="card col-6">
+                <div class="card-title">
+                    Sales Revenue by Brand
+                    <span class="sub">Top performing manufacturing brands</span>
+                </div>
+                <div class="chart-container">
+                    <canvas id="brandSalesChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Row 3: Staff Performance & Geographic Concentration -->
+            <div class="card col-6">
+                <div class="card-title">
+                    Staff Sales Rankings
+                    <span class="sub">Total revenue handled by staff reps</span>
+                </div>
+                <div class="chart-container">
+                    <canvas id="staffPerformanceChart"></canvas>
+                </div>
+            </div>
+
+            <div class="card col-6">
+                <div class="card-title">
+                    Top Customer Cities & Demographics
+                    <span class="sub">Geographic sales distribution</span>
+                </div>
+                <div class="table-wrapper">
+                    <table id="demographics-table">
+                        <thead>
+                            <tr>
+                                <th>State</th>
+                                <th>City</th>
+                                <th class="text-center">Customers</th>
+                                <th class="text-center">Orders</th>
+                                <th class="text-right">Total Revenue</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Populated dynamically via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Row 4: Stocks & Shipping Statuses -->
+            <div class="card col-8">
+                <div class="card-title">
+                    Stock Levels by Store & Category
+                    <span class="sub">Inventory stock count across locations</span>
+                </div>
+                <div class="chart-container">
+                    <canvas id="stockInventoryChart"></canvas>
+                </div>
+            </div>
+
+            <div class="card col-4">
+                <div class="card-title">
+                    Logistics Fulfillment Status
+                    <span class="sub">On Time vs Delayed vs Pending shipments</span>
+                </div>
+                <div class="chart-container">
+                    <canvas id="shippingStatusChart"></canvas>
+                </div>
+            </div>
+
+        </main>
+        
+        <!-- Legend Detail Row for Customer Segmentation -->
+        <section class="card col-12" style="margin-bottom: 2rem;">
+            <div class="card-title">Customer Segmentation (RFM Profiling Metrics Summary)</div>
+            <div class="table-wrapper">
+                <table id="segments-table">
+                    <thead>
+                        <tr>
+                            <th>Segment Name</th>
+                            <th class="text-center">Active Customers</th>
+                            <th class="text-center">Avg. Recency (Days since last order)</th>
+                            <th class="text-center">Avg. Frequency (Total orders)</th>
+                            <th class="text-right">Avg. Monetary Value (Total spend)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><span class="segment-tag champions">Champions</span></td>
+                            <td class="text-center" id="seg-champions-count">-</td>
+                            <td class="text-center" id="seg-champions-rec">-</td>
+                            <td class="text-center" id="seg-champions-freq">-</td>
+                            <td class="text-right" id="seg-champions-mon">-</td>
+                        </tr>
+                        <tr>
+                            <td><span class="segment-tag loyal">Loyal Customers</span></td>
+                            <td class="text-center" id="seg-loyal-count">-</td>
+                            <td class="text-center" id="seg-loyal-rec">-</td>
+                            <td class="text-center" id="seg-loyal-freq">-</td>
+                            <td class="text-right" id="seg-loyal-mon">-</td>
+                        </tr>
+                        <tr>
+                            <td><span class="segment-tag new">New Customers</span></td>
+                            <td class="text-center" id="seg-new-count">-</td>
+                            <td class="text-center" id="seg-new-rec">-</td>
+                            <td class="text-center" id="seg-new-freq">-</td>
+                            <td class="text-right" id="seg-new-mon">-</td>
+                        </tr>
+                        <tr>
+                            <td><span class="segment-tag risk">At Risk / Lost</span></td>
+                            <td class="text-center" id="seg-risk-count">-</td>
+                            <td class="text-center" id="seg-risk-rec">-</td>
+                            <td class="text-center" id="seg-risk-freq">-</td>
+                            <td class="text-right" id="seg-risk-mon">-</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        
+    </div>
+
+    <!-- Reactive Dashboard Logic -->
+    <script src="app.js"></script>
+</body>
+</html>
